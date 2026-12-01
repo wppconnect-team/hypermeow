@@ -69,12 +69,14 @@ Os registros abaixo sao cronologicos: pendencias de um marco antigo podem estar 
 - [x] Redis Streams: rejeicao/recuperacao, trim/exact maxlen e identidade do evento com Redis real no CI; incorporado em [Go #22](https://github.com/wppconnect-team/wppconnect-server-go/pull/22).
 - [x] SQS: destino opcional, rejeicao de fila inexistente, recuperacao e deduplicacao FIFO com ElasticMQ; incorporado em [Go #24](https://github.com/wppconnect-team/wppconnect-server-go/pull/24). Sem teste de credenciais/IAM/KMS AWS reais.
 - [x] n8n: importar workflow e credencial temporarios, publicar, recusar segredo errado e processar evento autenticado em n8n 2.47.3 isolado ([CI](https://github.com/wppconnect-team/wppconnect-server-go/actions/runs/42902244064/job/130130987174)).
-- [ ] Integracao Chatwoot e armazenamento automatico de midia. CRUD/segredos de brokers por sessao (J15) continuam separados dos adaptadores globais opcionais.
+- [x] Chatwoot: texto bidirecional, assinatura do callback e provisionamento recuperável em inbox descartável na v0.1.40. [Evidência do CI](https://github.com/wppconnect-team/wppconnect-server-go/actions/runs/46069472875)
+- [x] Mídia: arquivamento explícito em S3 privado, com recuperação e limpeza testadas no MinIO.
+- [ ] Implementar anexos bidirecionais no Chatwoot, arquivamento automático de mídia com opt-in e CRUD de destinos e segredos de brokers por sessão (J15).
 - [x] J11 no server-go (contrato local): catalogo proprio, produto e colecoes, limite e cursor, escopo da conta e preco sem conversao.
 - [x] J11: fontes de leitura incorporadas em [Go #23](https://github.com/wppconnect-team/wppconnect-server-go/pull/23), CI com race e imagens.
 - [x] J11: leitura publicada na Cloud, protecao das tres rotas, guia EN/PT e tres reservas Go saudaveis; [recibo](docs/brokers-catalog-acceptance.json).
 - [ ] J11: aceite de catálogo em conta WhatsApp Business com produto e coleção descartáveis. Verificar leitura e paginação, criação, edição, exclusão, visibilidade, revisão e efeito do carrinho no comprador.
-- [ ] Comercio: catalogos/produtos/pedidos/pagamentos com contratos e idempotencia.
+- [ ] Comércio: implementar pedidos, reconciliação de estados de pagamento e os contratos de catálogo além das operações já mapeadas.
 - [x] J05/Z126: contrato HTTP experimental de carrossel PNG/JPEG com respostas rapidas; validacao antes de upload, isolamento, deduplicacao e payload protobuf testados; CI 42901305610 aprovado e main 93304d79bd09af36386035170e78886e6b151e56.
 - [ ] Interativos modernos: botoes/listas/carrosseis/flows com teste Android/iOS/Web.
 - [ ] Chamadas: sinalizacao/audio/video/grupos, autenticacao de streams e limites de recursos.
@@ -323,3 +325,12 @@ O verificador executou sete funções de teste HTTP para 22 contratos nativos ma
 - [x] Reexecutar o teste de texto e provisionamento contra a inbox descartável do Chatwoot 4.19.1 na tag v0.1.40. [CI Chatwoot](https://github.com/wppconnect-team/wppconnect-server-go/actions/runs/46069472875)
 - [ ] Comparar respostas de sucesso e falha, idempotência e efeitos com uma instalação Zuck v2.4.2 licenciada. A comparação estática do Swagger está disponível.
 - [ ] Executar aceite Business com catálogo descartável e validar moderação, visibilidade e carrinho no comprador. Os testes da conta pessoal e as fixtures locais não exercitam esse estado remoto.
+
+## Revalidação isolada da v0.1.40 - 2026-12-01
+
+- [x] Conferir tag, revisão, manifesto e Swagger da referência. Reexecutar a comparação estática e as sete funções de teste HTTP que cobrem 22 contratos nativos. [Evidências](docs/parity-v0.1.40.md#revalidação-de-1-de-dezembro-de-2026)
+- [x] Verificar os cinco recibos após recriar o processo ou o contêiner com o mesmo SQLite. Passou no binário local e nas imagens publicadas amd64 e arm64. As duas sessões sintéticas confirmaram isolamento dos recibos e a sessão original recusou nova entrada com a mesma chave.
+- [x] Reexecutar as suítes do servidor e do SDK, vet, build, MEX, WASM, os seis testes com Redis, ElasticMQ, NATS, RabbitMQ e MinIO e o smoke das duas arquiteturas. Para n8n e Chatwoot, verificar os CIs isolados no SHA da tag. [Testes locais e CI](docs/parity-v0.1.40.md#revalidação-de-1-de-dezembro-de-2026)
+- [ ] **WhatsApp Business** - Confirmar leitura e paginação, os efeitos das mutações em coleções e produtos, revisão, visibilidade e carrinho com catálogo descartável. O aceite da experiência do comprador depende de uma segunda conta.
+- [ ] **Zuck v2.4.2 licenciada** - Comparar respostas HTTP, falhas, efeitos e idempotência em execução lado a lado. A referência desta rodada foi o Swagger extraído da imagem.
+- [ ] **Outros aceites e implementação** - Canal real segue restrito a testes isolados. Interativos em dispositivos, pareamento por código e revogação remota, chamadas e capacidade continuam com os critérios de [próximas entregas](docs/parity-remaining.md).
