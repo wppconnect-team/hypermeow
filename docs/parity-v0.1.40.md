@@ -27,6 +27,23 @@ A release de referência é a [v0.1.40 do server-go](https://github.com/wppconne
 
 O n8n e o Chatwoot foram confirmados por CI na própria tag. As réplicas locais dessas duas integrações ficaram no download das imagens e foram encerradas após a confirmação no CI.
 
+## Revalidação de 1 de dezembro de 2026
+
+- [x] O Swagger extraído da imagem Zuck v2.4.2 manteve o SHA256 `2c15e65a226a2a8bae832bdfcfcf3ecbb3b990eec1e71e29a4272a50a0c98d21`. A comparação reproduziu 170 operações Go, 158 Node e 87 correspondências de método e caminho. As sete funções de teste HTTP dos 22 contratos Go passaram.
+- [x] Go 1.26.10 no Windows: 373 testes e subtestes do servidor e 793 do SDK passaram, além de vet e build dos dois. O MEX foi conferido com os finais de linha LF do blob versionado e o build JS/WASM passou. O código e as migrações do SDK no checkout `afe77d1fe1faad8e10ad6803005d99c747b2bef4` são idênticos aos da revisão `71e13d3d0613` consumida pela release.
+- [x] Os dez testes do servidor que exigem serviços foram cobertos à parte. Seis passaram localmente com Redis, ElasticMQ, NATS, RabbitMQ e MinIO. Para n8n e os três testes Chatwoot, foram consultadas as execuções aprovadas no commit exato da tag. [CI da release](https://github.com/wppconnect-team/wppconnect-server-go/actions/runs/46039283234) · [CI do Chatwoot](https://github.com/wppconnect-team/wppconnect-server-go/actions/runs/46069472875)
+- [x] As duas imagens publicadas passaram no smoke de saúde, prontidão, encerramento e reinício. O [verificador de recibos](check-isolated-mutation-replay.py) passou contra o binário local e contra as imagens Linux amd64 e arm64 (emulação). O verificador compara com o corpo gravado antes de recriar a instância, testa a colisão (409) e confirma que a credencial da segunda sessão recebe 401 na rota da primeira e 404 na própria rota para a mesma chave. Cada contêiner foi publicado apenas no loopback, com volume descartável, restauração automática desativada e sem pareamento.
+
+Para reproduzir o teste da imagem, substitua o digest pelo manifesto da sua arquitetura. O teste exige que a imagem esteja presente no Docker local.
+
+```sh
+image=wppconnect/wppconnect-server-go@sha256:202e1f6cab1c18324ee6b8154b8218d884fd2a773c7efcc3d2e39dcd0411a02d
+docker pull --platform linux/amd64 "$image"
+python docs/check-isolated-mutation-replay.py --image "$image"
+```
+
+O manifesto arm64 usa `sha256:3c1e5364c7310766ab82a218525505d6ad9e33a11fef2b9012a07633e0cec463`.
+
 ## Aceites pendentes
 
 | Dependência | Critério de encerramento |
