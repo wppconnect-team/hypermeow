@@ -161,8 +161,8 @@ func TestUpgradeFromCurrentDevSchemaAddsUsername(t *testing.T) {
 	if err = db.Upgrade(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if state.version != 21 || state.compatVersion != 8 {
-		t.Fatalf("schema version = %d/%d, want 21/8", state.version, state.compatVersion)
+	if state.version != 22 || state.compatVersion != 8 {
+		t.Fatalf("schema version = %d/%d, want 22/8", state.version, state.compatVersion)
 	}
 	want := "ALTER TABLE whatsmeow_contacts ADD COLUMN username TEXT;"
 	for _, query := range state.executed {
@@ -186,8 +186,8 @@ func TestUpgradeFromPublishedSchemaAddsWASARootSecret(t *testing.T) {
 	if err = db.Upgrade(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if state.version != 21 || state.compatVersion != 8 {
-		t.Fatalf("schema version = %d/%d, want 21/8", state.version, state.compatVersion)
+	if state.version != 22 || state.compatVersion != 8 {
+		t.Fatalf("schema version = %d/%d, want 22/8", state.version, state.compatVersion)
 	}
 	for _, query := range state.executed {
 		if strings.Contains(query, "ALTER TABLE whatsmeow_chat_settings ADD COLUMN wasa_root_secret_id TEXT NOT NULL DEFAULT ''") {
@@ -219,7 +219,7 @@ func TestUpgradeFromUpstreamSchemaPreservesExistingWASAColumn(t *testing.T) {
 			indexCreated = true
 		}
 	}
-	if state.version != 21 || !indexCreated {
+	if state.version != 22 || !indexCreated {
 		t.Fatalf("incomplete migration: version=%d,index=%v", state.version, indexCreated)
 	}
 }
@@ -237,8 +237,8 @@ func TestUpgradeFromV19AddsHostedAccountFlag(t *testing.T) {
 	if err = db.Upgrade(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if state.version != 21 || state.compatVersion != 8 {
-		t.Fatalf("schema version = %d/%d, want 21/8", state.version, state.compatVersion)
+	if state.version != 22 || state.compatVersion != 8 {
+		t.Fatalf("schema version = %d/%d, want 22/8", state.version, state.compatVersion)
 	}
 	for _, query := range state.executed {
 		if strings.Contains(query, "ALTER TABLE whatsmeow_device ADD COLUMN is_hosted BOOLEAN NOT NULL DEFAULT false;") {
@@ -261,8 +261,8 @@ func TestUpgradeFromV20AddsPublicationMetadata(t *testing.T) {
 	if err = db.Upgrade(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if state.version != 21 || state.compatVersion != 8 {
-		t.Fatalf("schema version = %d/%d, want 21/8", state.version, state.compatVersion)
+	if state.version != 22 || state.compatVersion != 8 {
+		t.Fatalf("schema version = %d/%d, want 22/8", state.version, state.compatVersion)
 	}
 	for _, query := range state.executed {
 		if strings.Contains(query, "ALTER TABLE whatsmeow_event_buffer ADD COLUMN group_status BOOLEAN;") {
@@ -270,4 +270,30 @@ func TestUpgradeFromV20AddsPublicationMetadata(t *testing.T) {
 		}
 	}
 	t.Fatalf("publication migration was not executed: %q", state.executed)
+}
+
+func TestUpgradeFromV21AddsKyberPreKeys(t *testing.T) {
+	state := &upgradeTestState{version: 21, compatVersion: 8}
+	rawDB := sql.OpenDB(&upgradeTestConnector{state: state})
+	t.Cleanup(func() { _ = rawDB.Close() })
+	db, err := dbutil.NewWithDB(rawDB, "postgres")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.VersionTable = "whatsmeow_version"
+	db.UpgradeTable = Table
+	if err = db.Upgrade(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if state.version != 22 || state.compatVersion != 8 {
+		t.Fatalf("schema version = %d/%d, want 22/8", state.version, state.compatVersion)
+	}
+	var keys, kyberState bool
+	for _, query := range state.executed {
+		keys = keys || strings.Contains(query, "CREATE TABLE whatsmeow_kyber_pre_keys")
+		kyberState = kyberState || strings.Contains(query, "CREATE TABLE whatsmeow_kyber_state")
+	}
+	if !keys || !kyberState {
+		t.Fatalf("kyber migration was not executed: %q", state.executed)
+	}
 }
