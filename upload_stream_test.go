@@ -1028,14 +1028,22 @@ func TestUploadStreamTimeouts(t *testing.T) {
 
 // TestUploadStreamPeakMemory uploads a 300 MB document with the default chunk
 // size and checks that the heap never holds more than one chunk plus 16 MiB.
-// The fake host hashes as it reads, so it holds no chunk either.
+// The fake host hashes as it reads. Call it without TLS so the sample measures
+// the uploader rather than allocations in the test server's TLS record buffers.
 func TestUploadStreamPeakMemory(t *testing.T) {
 	if testing.Short() {
 		t.Skip("uploads 300 MB")
 	}
-	mms := newFakeMMS(t)
+	mms := &fakeMMS{t: t, streamHash: sha256.New()}
 	conns := &fakeMediaConns{conns: []*MediaConn{mediaConnWith("a", MediaConnHost{Hostname: "mmg.test"})}}
-	cli := testUploadClient(mms.httpClient())
+	cli := testUploadClient(&http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if req.Body != nil {
+			defer req.Body.Close()
+		}
+		recorder := httptest.NewRecorder()
+		mms.handle(recorder, req)
+		return recorder.Result(), nil
+	})})
 	src := &patternSource{size: 300_000_000, seed: 18}
 
 	runtime.GC()
