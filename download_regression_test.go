@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,6 +18,30 @@ import (
 
 	"github.com/polymorfa/hypermeow/proto/waE2E"
 )
+
+func TestFetchStickerPackPreservesPackID(t *testing.T) {
+	const packID = "figurinhas+edi\u00e7\u00e3o 2"
+	cli := &Client{mediaHTTP: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		query := req.URL.Query()
+		if got := query.Get("id"); got != packID {
+			t.Errorf("pack ID = %q, want %q", got, packID)
+		}
+		if req.Method != http.MethodGet || req.URL.Path != "/sticker" || query.Get("cat") != "sticker_pack_data" || query.Get("lottie") != "1" || query.Get("lg") != "en" {
+			t.Error("unexpected sticker pack request")
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader(`[{"sticker-pack-id":"fixture"}]`)),
+		}, nil
+	})}}
+	pack, err := cli.FetchStickerPack(t.Context(), packID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pack.StickerPackID != "fixture" {
+		t.Fatalf("decoded pack ID = %q", pack.StickerPackID)
+	}
+}
 
 func TestDownloadMediaWithMatchingHashes(t *testing.T) {
 	payload := []byte("synthetic media")
