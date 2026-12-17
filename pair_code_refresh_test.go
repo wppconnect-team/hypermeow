@@ -1,6 +1,7 @@
 package whatsmeow
 
 import (
+	"strconv"
 	"testing"
 
 	waBinary "github.com/polymorfa/hypermeow/binary"
@@ -31,7 +32,7 @@ func TestCodePairRefreshNotification(t *testing.T) {
 				Tag: "notification",
 				Content: []waBinary.Node{{
 					Tag:     "link_code_companion_reg",
-					Attrs:   waBinary.Attrs{"stage": "refresh_code", "force_manual_refresh": tc.manual},
+					Attrs:   waBinary.Attrs{"stage": "refresh_code", "force_manual_refresh": strconv.FormatBool(tc.manual)},
 					Content: []waBinary.Node{{Tag: "link_code_pairing_ref", Content: []byte(tc.reference)}},
 				}},
 			}
