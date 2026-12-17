@@ -83,7 +83,7 @@ func (fs *FrameSocket) setOnDisconnectIfOpen(handler func(ctx context.Context, r
 	if fs.conn.Load() == nil {
 		return false
 	}
-	fs.onDisconnect.Store(&handler)
+	fs.OnDisconnect = handler
 	return true
 }
 
