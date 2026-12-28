@@ -100,12 +100,15 @@ func (c *upgradeTestConn) BeginTx(context.Context, driver.TxOptions) (driver.Tx,
 	return &upgradeTestTx{}, nil
 }
 
-func (c *upgradeTestConn) QueryContext(_ context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
+func (c *upgradeTestConn) QueryContext(_ context.Context, query string, _ []driver.NamedValue) (driver.Rows, error) {
 	switch {
-	case strings.Contains(query, "information_schema.columns"):
-		if len(args) == 2 && args[1].Value == "wasa_root_secret_id" {
-			return &upgradeTestRows{columns: []string{"exists"}, values: []driver.Value{c.state.wasaColumn}}, nil
+	case strings.HasPrefix(query, "SELECT * FROM whatsmeow_chat_settings"):
+		columns := []string{"our_jid", "chat_jid"}
+		if c.state.wasaColumn {
+			columns = append(columns, "wasa_root_secret_id")
 		}
+		return &upgradeTestRows{columns: columns}, nil
+	case strings.Contains(query, "information_schema.columns"):
 		return &upgradeTestRows{columns: []string{"exists"}, values: []driver.Value{true}}, nil
 	case strings.HasPrefix(query, "SELECT version, compat FROM whatsmeow_version"):
 		return &upgradeTestRows{columns: []string{"version", "compat"}, values: []driver.Value{c.state.version, c.state.compatVersion}}, nil
