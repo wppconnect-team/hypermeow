@@ -17,6 +17,10 @@ import (
 )
 
 func (cli *Client) handleStreamError(ctx context.Context, node *waBinary.Node) {
+	cli.handleStreamErrorForConnection(ctx, node, cli.connection.Load())
+}
+
+func (cli *Client) handleStreamErrorForConnection(ctx context.Context, node *waBinary.Node, conn *connection) {
 	cli.isLoggedIn.Store(false)
 	cli.clearResponseWaiters(node)
 	code, _ := node.Attrs["code"].(string)
@@ -30,13 +34,7 @@ func (cli *Client) handleStreamError(ctx context.Context, node *waBinary.Node) {
 			return
 		}
 		cli.Log.Infof("Got 515 code, reconnecting...")
-		go func() {
-			cli.Disconnect()
-			err := cli.connect(ctx)
-			if err != nil {
-				cli.Log.Errorf("Failed to reconnect after 515 code: %v", err)
-			}
-		}()
+		go cli.reconnectAfterLogin(ctx, conn)
 	case code == "401" && conflictType == "device_removed":
 		cli.expectDisconnect()
 		cli.Log.Infof("Got device removed stream error, sending LoggedOut event and deleting session")
@@ -61,6 +59,23 @@ func (cli *Client) handleStreamError(ctx context.Context, node *waBinary.Node) {
 	default:
 		cli.Log.Errorf("Unknown stream error: %s", node)
 		go cli.dispatchEvent(&events.StreamError{Code: code, Raw: node})
+	}
+}
+
+// reconnectAfterLogin replaces conn, unless the client was disconnected or
+// connected again in the meantime.
+func (cli *Client) reconnectAfterLogin(ctx context.Context, conn *connection) {
+	cli.socketLock.Lock()
+	defer cli.socketLock.Unlock()
+	if conn == nil || cli.connection.Load() != conn {
+		cli.Log.Debugf("Not reconnecting after 515 code, the connection was already replaced or closed")
+		return
+	}
+	cli.expectDisconnect()
+	cli.unlockedDisconnect()
+	cli.clearDelayedMessageRequests()
+	if err := cli.unlockedConnect(ctx); err != nil {
+		cli.Log.Errorf("Failed to reconnect after 515 code: %v", err)
 	}
 }
 
