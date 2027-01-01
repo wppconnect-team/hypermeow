@@ -1082,8 +1082,8 @@ func historicalInlineContactEntries(contacts []*waHistorySync.InlineContact) ([]
 		}
 		pn, _ := types.ParseJID(contact.GetPnJID())
 		lid, _ := types.ParseJID(contact.GetLidJID())
-		if pn.Server == types.DefaultUserServer && lid.Server == types.HiddenUserServer {
-			mappings = append(mappings, store.LIDMapping{PN: pn.ToNonAD(), LID: lid.ToNonAD()})
+		if mapping, ok := lidPNMapping(lid.ToNonAD(), pn.ToNonAD()); ok {
+			mappings = append(mappings, mapping)
 		}
 		jid := lid.ToNonAD()
 		if jid.Server != types.HiddenUserServer {
@@ -1218,7 +1218,8 @@ func handleProtocolMessageResult(cli *Client, ctx context.Context, info *types.M
 	}
 
 	if protoMsg.GetLidMigrationMappingSyncMessage() != nil {
-		cli.storeLIDSyncMessage(ctx, protoMsg.GetLidMigrationMappingSyncMessage().GetEncodedMappingPayload())
+		// WhatsApp Web (WAWebHandleMsgProcess) also only logs this message.
+		cli.Log.Warnf("Ignoring LID migration mapping message %s: client-to-LID migration is no longer supported", info.ID)
 	}
 
 	if peerResp := protoMsg.GetPeerDataOperationRequestResponseMessage(); info.Sender.Device == 0 && peerResp != nil {
