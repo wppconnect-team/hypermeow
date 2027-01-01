@@ -27,8 +27,11 @@ import (
 
 // Container is a wrapper for a SQL database that can contain multiple whatsmeow sessions.
 type Container struct {
-	db     *dbutil.Database
-	log    waLog.Logger
+	db  *dbutil.Database
+	log waLog.Logger
+
+	// Deprecated: use the account's Device.LIDs for multi-account databases.
+	// This accessor requires a database with exactly one device.
 	LIDMap *CachedLIDMap
 }
 
@@ -266,7 +269,7 @@ func (c *Container) PutDevice(ctx context.Context, device *store.Device) error {
 func (c *Container) initializeDevice(device *store.Device) {
 	innerStore := NewSQLStore(c, *device.ID)
 	device.SetAllStores(innerStore)
-	device.LIDs = c.LIDMap
+	device.LIDs = NewAccountLIDMap(c.db, *device.ID)
 	device.Container = c
 	device.Initialized = true
 }
